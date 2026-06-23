@@ -339,8 +339,8 @@ function AulasDaMateria({ materia, onVoltar }) {
     fd.append("titulo", titulo);
     fd.append("descricao", descricao);
     fd.append("links", JSON.stringify(links));
+    fd.append("atividades", JSON.stringify(atividades));
     if (slide) fd.append("slide", slide);
-    for (const f of atividades) fd.append("atividades", f);
 
     setEnviando(true);
     const res = await fetch("/api/aulas", { method: "POST", body: fd });
@@ -412,15 +412,7 @@ function AulasDaMateria({ materia, onVoltar }) {
           />
         </div>
 
-        <div className="field">
-          <label htmlFor="atividades">Atividades (pode escolher vários)</label>
-          <input
-            id="atividades"
-            type="file"
-            multiple
-            onChange={(e) => setAtividades(Array.from(e.target.files))}
-          />
-        </div>
+        <AtividadesEditor atividades={atividades} onChange={setAtividades} />
 
         <LinksEditor links={links} onChange={setLinks} />
 
@@ -475,6 +467,161 @@ function AulasDaMateria({ materia, onVoltar }) {
   );
 }
 
+function uid() {
+  return Math.random().toString(36).slice(2, 9);
+}
+
+function AtividadesEditor({ atividades, onChange }) {
+  function addAtividade() {
+    onChange([...atividades, { id: uid(), titulo: "", questoes: [] }]);
+  }
+  function updateAtividade(i, patch) {
+    onChange(atividades.map((a, idx) => (idx === i ? { ...a, ...patch } : a)));
+  }
+  function removeAtividade(i) {
+    onChange(atividades.filter((_, idx) => idx !== i));
+  }
+
+  return (
+    <div className="field">
+      <label>Atividades</label>
+      {atividades.length === 0 && (
+        <p className="muted" style={{ fontSize: 13, margin: "0 0 8px" }}>
+          Nenhuma atividade. Adicione uma e crie questões de marcar ou de código.
+        </p>
+      )}
+      {atividades.map((atv, i) => (
+        <div className="atividade-box" key={atv.id}>
+          <div className="link-row">
+            <input
+              type="text"
+              placeholder="Título da atividade (ex: Atividade 1 - Variáveis)"
+              value={atv.titulo}
+              onChange={(e) => updateAtividade(i, { titulo: e.target.value })}
+            />
+            <button type="button" className="btn btn-danger" onClick={() => removeAtividade(i)}>
+              ✕
+            </button>
+          </div>
+          <QuestoesEditor
+            questoes={atv.questoes}
+            onChange={(qs) => updateAtividade(i, { questoes: qs })}
+          />
+        </div>
+      ))}
+      <button type="button" className="btn" onClick={addAtividade} style={{ marginTop: 8 }}>
+        + Adicionar atividade
+      </button>
+    </div>
+  );
+}
+
+function QuestoesEditor({ questoes, onChange }) {
+  function addMarcar() {
+    onChange([
+      ...questoes,
+      { id: uid(), tipo: "marcar", enunciado: "", alternativas: ["", ""], correta: 0 },
+    ]);
+  }
+  function addCodigo() {
+    onChange([...questoes, { id: uid(), tipo: "codigo", enunciado: "", codigoCorreto: "" }]);
+  }
+  function update(i, patch) {
+    onChange(questoes.map((q, idx) => (idx === i ? { ...q, ...patch } : q)));
+  }
+  function remove(i) {
+    onChange(questoes.filter((_, idx) => idx !== i));
+  }
+
+  return (
+    <div className="questoes">
+      {questoes.map((q, i) => (
+        <div className="questao-box" key={q.id}>
+          <div className="questao-top">
+            <span className="questao-tipo">
+              {q.tipo === "codigo" ? "💻 Código" : "🔘 Marcar"} · Questão {i + 1}
+            </span>
+            <button type="button" className="btn btn-danger" onClick={() => remove(i)}>
+              Remover questão
+            </button>
+          </div>
+          <textarea
+            placeholder="Enunciado da questão"
+            value={q.enunciado}
+            onChange={(e) => update(i, { enunciado: e.target.value })}
+          />
+          {q.tipo === "marcar" ? (
+            <AlternativasEditor questao={q} onChange={(patch) => update(i, patch)} />
+          ) : (
+            <textarea
+              className="code-input"
+              placeholder="Código correto (gabarito que o aluno vai comparar)"
+              value={q.codigoCorreto}
+              onChange={(e) => update(i, { codigoCorreto: e.target.value })}
+            />
+          )}
+        </div>
+      ))}
+      <div className="btn-row" style={{ marginTop: 8 }}>
+        <button type="button" className="btn" onClick={addMarcar}>
+          + Questão de marcar
+        </button>
+        <button type="button" className="btn" onClick={addCodigo}>
+          + Questão de código
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AlternativasEditor({ questao, onChange }) {
+  const alternativas = questao.alternativas || [];
+
+  function setAlt(i, valor) {
+    onChange({ alternativas: alternativas.map((a, idx) => (idx === i ? valor : a)) });
+  }
+  function addAlt() {
+    onChange({ alternativas: [...alternativas, ""] });
+  }
+  function removeAlt(i) {
+    const novas = alternativas.filter((_, idx) => idx !== i);
+    let correta = questao.correta;
+    if (i === correta) correta = 0;
+    else if (i < correta) correta = correta - 1;
+    onChange({ alternativas: novas, correta });
+  }
+
+  return (
+    <div className="alternativas">
+      <p className="muted" style={{ fontSize: 12, margin: "8px 0 4px" }}>
+        Marque a bolinha da alternativa correta:
+      </p>
+      {alternativas.map((alt, i) => (
+        <div className="alt-row" key={i}>
+          <input
+            type="radio"
+            checked={questao.correta === i}
+            onChange={() => onChange({ correta: i })}
+            title="Marcar como correta"
+          />
+          <input
+            type="text"
+            placeholder={`Alternativa ${i + 1}`}
+            value={alt}
+            onChange={(e) => setAlt(i, e.target.value)}
+          />
+          <button type="button" className="btn btn-danger" onClick={() => removeAlt(i)}>
+            ✕
+          </button>
+        </div>
+      ))}
+      <button type="button" className="btn" onClick={addAlt} style={{ marginTop: 6 }}>
+        + Alternativa
+      </button>
+    </div>
+  );
+}
+
 function LinksEditor({ links, onChange }) {
   function atualizar(i, campo, valor) {
     const copia = links.map((l, idx) => (idx === i ? { ...l, [campo]: valor } : l));
@@ -521,17 +668,10 @@ function FormularioEdicao({ aula, onPronto, onCancelar }) {
   const [descricao, setDescricao] = useState(aula.descricao || "");
   const [novoSlide, setNovoSlide] = useState(null);
   const [removerSlide, setRemoverSlide] = useState(false);
-  const [removerAtividades, setRemoverAtividades] = useState([]);
-  const [novasAtividades, setNovasAtividades] = useState([]);
+  const [atividades, setAtividades] = useState(aula.atividades || []);
   const [links, setLinks] = useState(aula.links || []);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
-
-  function alternarRemocao(url) {
-    setRemoverAtividades((atual) =>
-      atual.includes(url) ? atual.filter((u) => u !== url) : [...atual, url]
-    );
-  }
 
   async function salvar(e) {
     e.preventDefault();
@@ -546,10 +686,9 @@ function FormularioEdicao({ aula, onPronto, onCancelar }) {
     fd.append("titulo", titulo);
     fd.append("descricao", descricao);
     fd.append("links", JSON.stringify(links));
+    fd.append("atividades", JSON.stringify(atividades));
     if (novoSlide) fd.append("slide", novoSlide);
     if (removerSlide && !novoSlide) fd.append("removerSlide", "1");
-    for (const url of removerAtividades) fd.append("removerAtividade", url);
-    for (const f of novasAtividades) fd.append("atividades", f);
 
     setEnviando(true);
     const res = await fetch(`/api/aulas/${aula.id}`, { method: "PATCH", body: fd });
@@ -603,42 +742,7 @@ function FormularioEdicao({ aula, onPronto, onCancelar }) {
         </p>
       </div>
 
-      {aula.atividades?.length > 0 && (
-        <div className="field">
-          <label>Atividades atuais</label>
-          <ul className="list-files" style={{ marginTop: 4 }}>
-            {aula.atividades.map((at, i) => (
-              <li key={i}>
-                <span
-                  style={{
-                    textDecoration: removerAtividades.includes(at.url) ? "line-through" : "none",
-                    color: removerAtividades.includes(at.url) ? "var(--muted)" : "inherit",
-                  }}
-                >
-                  📝 {at.nome}
-                </span>
-                <label style={{ display: "inline-flex", gap: 6, fontWeight: 400 }}>
-                  <input
-                    type="checkbox"
-                    checked={removerAtividades.includes(at.url)}
-                    onChange={() => alternarRemocao(at.url)}
-                  />
-                  remover
-                </label>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="field">
-        <label>Adicionar novas atividades</label>
-        <input
-          type="file"
-          multiple
-          onChange={(e) => setNovasAtividades(Array.from(e.target.files))}
-        />
-      </div>
+      <AtividadesEditor atividades={atividades} onChange={setAtividades} />
 
       <LinksEditor links={links} onChange={setLinks} />
 

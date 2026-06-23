@@ -12,6 +12,7 @@
 # ambiente
 .env.local
 .env*.local
+.env.migracao
 
 # logs / sistema
 *.log

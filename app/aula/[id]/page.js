@@ -25,9 +25,18 @@ export default async function AulaPage({ params }) {
       <h1>{aula.titulo}</h1>
       {aula.descricao && <p className="subtitle">{aula.descricao}</p>}
 
-      {aula.links?.length > 0 && (
+      {(aula.links?.length > 0 || aula.atividades?.length > 0) && (
         <div className="links-aula">
-          {aula.links.map((link, i) => (
+          {aula.atividades?.map((atv) => (
+            <Link
+              key={atv.id}
+              className="btn btn-primary link-chip"
+              href={`/aula/${aula.id}/atividade/${atv.id}`}
+            >
+              📝 {atv.titulo}
+            </Link>
+          ))}
+          {aula.links?.map((link, i) => (
             <a
               key={i}
               className="btn link-chip"
@@ -64,23 +73,6 @@ export default async function AulaPage({ params }) {
         </>
       ) : (
         <p className="muted">Esta aula ainda não tem slide.</p>
-      )}
-
-      {aula.atividades?.length > 0 && (
-        <>
-          <hr className="divider" />
-          <h1 style={{ fontSize: "20px" }}>Atividades</h1>
-          <ul className="list-files">
-            {aula.atividades.map((at, i) => (
-              <li key={i}>
-                <span>📝 {at.nome}</span>
-                <a className="btn" href={at.url} download={at.nome}>
-                  Baixar
-                </a>
-              </li>
-            ))}
-          </ul>
-        </>
       )}
     </main>
   );
