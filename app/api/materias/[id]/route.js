@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { atualizarMateria, removerMateria } from "@/lib/materias";
-import { estaAutenticado } from "@/lib/auth";
+import { ehAdmin } from "@/lib/auth";
 
 export async function PATCH(request, { params }) {
-  if (!(await estaAutenticado())) {
+  if (!(await ehAdmin())) {
     return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
   }
 
@@ -24,7 +24,7 @@ export async function PATCH(request, { params }) {
 }
 
 export async function DELETE(request, { params }) {
-  if (!(await estaAutenticado())) {
+  if (!(await ehAdmin())) {
     return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
   }
 

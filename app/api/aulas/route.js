@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { listarAulas, listarAulasPorMateria, criarAula } from "@/lib/aulas";
-import { estaAutenticado } from "@/lib/auth";
+import { ehAdmin } from "@/lib/auth";
 
 export async function GET(request) {
   const materiaId = request.nextUrl.searchParams.get("materiaId");
@@ -11,7 +11,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  if (!(await estaAutenticado())) {
+  if (!(await ehAdmin())) {
     return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
   }
 

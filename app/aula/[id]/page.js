@@ -1,12 +1,18 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { buscarAula } from "@/lib/aulas";
+import { getUsuario } from "@/lib/auth";
 import ThemeToggle from "../../ThemeToggle";
 
 export const dynamic = "force-dynamic";
 
 export default async function AulaPage({ params }) {
   const { id } = await params;
+
+  if (!(await getUsuario())) {
+    redirect(`/login?next=/aula/${id}`);
+  }
+
   const aula = await buscarAula(id);
 
   if (!aula) {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { listarMaterias, criarMateria } from "@/lib/materias";
-import { estaAutenticado } from "@/lib/auth";
+import { ehAdmin } from "@/lib/auth";
 
 export async function GET() {
   const materias = await listarMaterias();
@@ -8,7 +8,7 @@ export async function GET() {
 }
 
 export async function POST(request) {
-  if (!(await estaAutenticado())) {
+  if (!(await ehAdmin())) {
     return NextResponse.json({ erro: "Não autorizado." }, { status: 401 });
   }
 

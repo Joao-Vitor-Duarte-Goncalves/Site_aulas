@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
-import { estaAutenticado } from "@/lib/auth";
+import { getUsuario } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json({ autenticado: await estaAutenticado() });
+  const usuario = await getUsuario();
+  return NextResponse.json({ usuario });
 }

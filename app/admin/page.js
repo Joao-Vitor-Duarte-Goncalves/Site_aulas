@@ -2,27 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import ThemeToggle from "../ThemeToggle";
+import { createClientSupabase } from "@/lib/supabase/client";
 
 export default function AdminPage() {
-  const [carregando, setCarregando] = useState(true);
-  const [autenticado, setAutenticado] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/me")
-      .then((r) => r.json())
-      .then((d) => setAutenticado(!!d.autenticado))
-      .finally(() => setCarregando(false));
-  }, []);
-
-  if (carregando) {
-    return (
-      <main className="container">
-        <p className="muted">Carregando…</p>
-      </main>
-    );
-  }
-
   return (
     <main className="container">
       <div className="topbar">
@@ -37,65 +21,20 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {autenticado ? (
-        <Painel onSair={() => setAutenticado(false)} />
-      ) : (
-        <Login onEntrar={() => setAutenticado(true)} />
-      )}
+      <Painel />
     </main>
   );
 }
 
-function Login({ onEntrar }) {
-  const [senha, setSenha] = useState("");
-  const [erro, setErro] = useState("");
-  const [enviando, setEnviando] = useState(false);
-
-  async function entrar(e) {
-    e.preventDefault();
-    setErro("");
-    setEnviando(true);
-    const res = await fetch("/api/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ senha }),
-    });
-    setEnviando(false);
-    if (res.ok) {
-      onEntrar();
-    } else {
-      setErro("Senha incorreta.");
-    }
-  }
-
-  return (
-    <form onSubmit={entrar} style={{ maxWidth: 360 }}>
-      <h1>Entrar</h1>
-      <p className="subtitle">Digite a senha para gerenciar as aulas.</p>
-      {erro && <div className="alert alert-error">{erro}</div>}
-      <div className="field">
-        <label htmlFor="senha">Senha</label>
-        <input
-          id="senha"
-          type="password"
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          autoFocus
-        />
-      </div>
-      <button className="btn btn-primary" type="submit" disabled={enviando}>
-        {enviando ? "Entrando…" : "Entrar"}
-      </button>
-    </form>
-  );
-}
-
-function Painel({ onSair }) {
+function Painel() {
+  const router = useRouter();
   const [materiaSelecionada, setMateriaSelecionada] = useState(null);
 
   async function sair() {
-    await fetch("/api/login", { method: "DELETE" });
-    onSair();
+    const supabase = createClientSupabase();
+    await supabase.auth.signOut();
+    router.push("/");
+    router.refresh();
   }
 
   return (

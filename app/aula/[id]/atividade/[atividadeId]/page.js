@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { buscarAula } from "@/lib/aulas";
+import { getUsuario } from "@/lib/auth";
 import ThemeToggle from "../../../../ThemeToggle";
 import AtividadeRunner from "./AtividadeRunner";
 
@@ -8,6 +9,11 @@ export const dynamic = "force-dynamic";
 
 export default async function AtividadePage({ params }) {
   const { id, atividadeId } = await params;
+
+  if (!(await getUsuario())) {
+    redirect(`/login?next=/aula/${id}/atividade/${atividadeId}`);
+  }
+
   const aula = await buscarAula(id);
   if (!aula) notFound();
 
