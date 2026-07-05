@@ -1,6 +1,45 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
+
+// Code-splitting: o Monaco Editor + Pyodide (~alguns MB) só entram no bundle
+// quando esse chunk é de fato importado no navegador — nunca no HTML inicial
+// nem em atividades que não têm questão de código.
+const PyRunner = dynamic(() => import("@/components/PyRunner"), {
+  ssr: false,
+  loading: () => (
+    <p className="muted" style={{ fontSize: 13, margin: "8px 0" }}>
+      Carregando editor…
+    </p>
+  ),
+});
+
+// Além do code-splitting, só monta o PyRunner quando o aluno realmente clica
+// para abrir — assim quem só quer ver as questões de marcar nem baixa o
+// Monaco/Pyodide. Quando a atividade é corrigida, força a abertura para
+// permitir a comparação com o gabarito.
+function CodigoEditor({ valor, aoMudar, somenteLeitura, saidaEsperada }) {
+  const [aberto, setAberto] = useState(false);
+  const mostrar = aberto || somenteLeitura;
+
+  if (!mostrar) {
+    return (
+      <button type="button" className="btn" onClick={() => setAberto(true)}>
+        ▶ Abrir editor de código
+      </button>
+    );
+  }
+
+  return (
+    <PyRunner
+      valor={valor}
+      aoMudar={aoMudar}
+      somenteLeitura={somenteLeitura}
+      saidaEsperada={saidaEsperada}
+    />
+  );
+}
 
 export default function AtividadeRunner({ atividade }) {
   const questoes = atividade.questoes || [];
@@ -73,12 +112,11 @@ export default function AtividadeRunner({ atividade }) {
             </div>
           ) : (
             <>
-              <textarea
-                className="code-input"
-                placeholder="Escreva seu código aqui…"
-                value={respostas[q.id] || ""}
-                disabled={corrigido}
-                onChange={(e) => setResposta(q.id, e.target.value)}
+              <CodigoEditor
+                valor={respostas[q.id] || ""}
+                aoMudar={(v) => setResposta(q.id, v)}
+                somenteLeitura={corrigido}
+                saidaEsperada={q.saidaEsperada}
               />
               {corrigido && (
                 <div className="gabarito">

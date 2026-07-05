@@ -521,6 +521,26 @@ a.card:hover {
   margin: 0;
 }
 
+/* ===== Editor de código no navegador (Monaco + Pyodide) ===== */
+.py-editor {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.py-saida-erro {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.py-status-ok {
+  color: #2faa5a;
+}
+
+.py-status-erro {
+  color: var(--danger);
+}
+
 .pdf-frame {
   width: 100%;
   height: 70vh;

@@ -463,7 +463,10 @@ function QuestoesEditor({ questoes, onChange }) {
     ]);
   }
   function addCodigo() {
-    onChange([...questoes, { id: uid(), tipo: "codigo", enunciado: "", codigoCorreto: "" }]);
+    onChange([
+      ...questoes,
+      { id: uid(), tipo: "codigo", enunciado: "", codigoCorreto: "", saidaEsperada: "" },
+    ]);
   }
   function update(i, patch) {
     onChange(questoes.map((q, idx) => (idx === i ? { ...q, ...patch } : q)));
@@ -492,12 +495,20 @@ function QuestoesEditor({ questoes, onChange }) {
           {q.tipo === "marcar" ? (
             <AlternativasEditor questao={q} onChange={(patch) => update(i, patch)} />
           ) : (
-            <textarea
-              className="code-input"
-              placeholder="Código correto (gabarito que o aluno vai comparar)"
-              value={q.codigoCorreto}
-              onChange={(e) => update(i, { codigoCorreto: e.target.value })}
-            />
+            <>
+              <textarea
+                className="code-input"
+                placeholder="Código correto (o aluno também roda o código de verdade no editor)"
+                value={q.codigoCorreto}
+                onChange={(e) => update(i, { codigoCorreto: e.target.value })}
+              />
+              <textarea
+                placeholder="Saída esperada (opcional) — se preencher, o site confere automaticamente o que o código do aluno imprimiu"
+                value={q.saidaEsperada || ""}
+                onChange={(e) => update(i, { saidaEsperada: e.target.value })}
+                style={{ marginTop: 8 }}
+              />
+            </>
           )}
         </div>
       ))}

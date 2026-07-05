@@ -54,8 +54,12 @@ create table if not exists public.questoes (
   alternativas    jsonb not null default '[]'::jsonb,  -- só para tipo 'marcar'
   correta         int,                                  -- índice da alternativa correta
   codigo_correto  text,                                 -- só para tipo 'codigo'
+  saida_esperada  text,                                 -- só para tipo 'codigo' (opcional; confere o output)
   ordem           int not null default 0
 );
+
+-- Se o banco já existia antes desta coluna ser criada, rode esta linha:
+alter table public.questoes add column if not exists saida_esperada text;
 
 -- ----------------------------------------------------------
 -- 2. USUÁRIOS E PROGRESSO
