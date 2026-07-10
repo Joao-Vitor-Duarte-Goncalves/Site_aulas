@@ -36,9 +36,10 @@ export default function PyRunner({ valor, aoMudar, somenteLeitura, saidaEsperada
   const [estado, setEstado] = useState("ocioso"); // ocioso | carregando | executando
   const pyodideRef = useRef(null);
 
-  async function executar() {
+async function executar() {
     setSaida(null);
     try {
+      // 1. CARREGA O PYODIDE E CONFIGURA A CAPTURA DE TEXTO (Isso tinha sumido!)
       if (!pyodideRef.current) {
         setEstado("carregando");
         pyodideRef.current = await carregarPyodide();
@@ -50,13 +51,44 @@ export default function PyRunner({ valor, aoMudar, somenteLeitura, saidaEsperada
       py.setStdout({ batched: (s) => (texto += s + "\n") });
       py.setStderr({ batched: (s) => (texto += s + "\n") });
 
+      // 2. Executa o código que o aluno digitou no editor
       await py.runPythonAsync(valor || "");
 
-      const saidaLimpa = texto.trimEnd();
       const esperada = (saidaEsperada || "").trim();
-      const passou = esperada ? saidaLimpa.trim() === esperada : null;
+      
+      let passou = null;
+      let textoFinal = texto;
 
-      setSaida({ texto: saidaLimpa || "(sem saída)", erro: false, passou });
+      // Se o gabarito começar com a tag mágica, rodamos a validação dinâmica
+      if (esperada.startsWith("# SCRIPT_DE_TESTE")) {
+        try {
+          // Executa o script de teste no mesmo contexto (enxerga as variáveis do aluno)
+          await py.runPythonAsync(esperada);
+
+          if (texto.includes("##VALIDACAO_OK##")) {
+            passou = true;
+          } else if (texto.includes("##VALIDACAO_ERRO##")) {
+            passou = false;
+          }
+
+          // Limpa as tags de controle para que o aluno não as veja na tela de saída
+          textoFinal = texto
+            .replace("##VALIDACAO_OK##", "")
+            .replace(/##VALIDACAO_ERRO##\s*/, "")
+            .trimEnd();
+
+        } catch (testErr) {
+          passou = false;
+          textoFinal = texto + `\n[Erro no validador]: ${testErr.message}`;
+        }
+      } else {
+        // Retrocompatibilidade: Se não for um script, valida por string exata como antes
+        const saidaLimpa = texto.trimEnd();
+        passou = esperada ? saidaLimpa === esperada : null;
+        textoFinal = saidaLimpa;
+      }
+
+      setSaida({ texto: textoFinal || "(sem saída)", erro: false, passou });
     } catch (err) {
       setSaida({ texto: String(err.message || err), erro: true, passou: esperadaTemValor(saidaEsperada) ? false : null });
     } finally {
